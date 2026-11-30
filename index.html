@@ -498,7 +498,7 @@ footer .liens { margin-top: .5rem; }
 <main id="main"><div class="chargement" id="chargement">Préparation des 612 955 positions…</div></main>
 <footer>
   <div id="drive"></div>
-  <p class="discret" id="version">Version de la page : 26/11/2026 11:17</p>
+  <p class="discret" id="version">Version de la page : 30/11/2026 08:32</p>
   <div id="compteurs">Accords : <span id="nb-acc">…</span> · Favoris : <span id="nb-fav">0</span> · Super-favoris : <span id="nb-sup">0</span> · Formes d’arpège : <span id="nb-arp">0</span> · Suites : <span id="nb-suites">0</span></div>
   <p><label class="case-ecran"><input type="checkbox" id="ecran-allume"> <span data-ico="ecran">Garder l’écran allumé (pendant que tu joues)</span></label> <span class="discret" id="ecran-etat"></span></p>
   <p class="discret">Tes données (favoris, formes d’arpège, suites) tiennent dans un seul fichier, au même format que le programme PC. « Tout exporter » sert de sauvegarde et d’échange avec le PC ; « Importer » fusionne sans rien perdre (il lit aussi un ancien favoris.json, un arpeges.json ou une suite).</p>
@@ -1588,8 +1588,29 @@ function accordVersArpeges(res, diffuse) {
   const s = arpEtat(), ton = res.racine ? NOMS_NOTES[G.classe(res.racine)] : '';
   if (s.cle === res.r.notes && (s.ton || '') === ton) return;
   Object.assign(s, { cle: res.r.notes, ton, sel: [], der: [], etape: null });
-  arpGarder();
+  arpSansAccords = true;
+  try { arpGarder(); } finally { arpSansAccords = false; }
   if (diffuse) diffuser('arp-accord', { cle: s.cle, ton });
+}
+// dans l'autre sens (30/11/2026, demande de Fred) : l'accord choisi dans Arpeges (intervalles, F =, nom tape, liens)
+// devient celui de l'onglet Accords, ici et dans les autres fenetres. Un accord venu d'Accords (d'ici ou d'une autre
+// fenetre) ne revient pas vers Accords : deux fenetres sur Accords peuvent toujours comparer deux accords.
+var arpSansAccords = false;
+function arpegesVersAccord(diffuse) {
+  if (arpSansAccords || typeof M === 'undefined' || !M || !M.parNotes || !etat.arp) return;
+  const s = etat.arp, cle = s.cle, ton = s.ton ? NOMS_NOTES[G.classe(s.ton)] : '', a = etat.res;
+  if (a && a.r) { if (a.r.notes === cle && (a.racine ? NOMS_NOTES[G.classe(a.racine)] : '') === ton) return; }
+  else if ((etat.accCle || 'F') === cle && (etat.accTon || '') === ton) return;
+  const r = M.parNotes.get(cle);
+  etat.accCle = cle; etat.accTon = ton;
+  if (r) {                                         // comme montrer(), sans redessiner l'onglet Arpeges
+    etat.res = { r, racine: ton || null, entete: '', cible: null }; etat.lot = 1; etat.favSeul = true;
+    const nom = joindre(ton, r.item), z = document.getElementById('saisie');
+    if (z) z.value = nom;
+    ecrire('gf.derniere', nom);
+  } else etat.res = null;                          // pas dans la base : Accords montre les pastilles et le message
+  if (diffuse) diffuser('acc-accord', { cle, ton });
+  if (etat.vue === 'accords' && !saisieEnCours()) { if (etat.res) afficher(); else accueil(); }
 }
 function blocTraductions(trads, erreurs) {
   const ligne = (lib, cle, accord, nomBasse) => {
@@ -3709,7 +3730,10 @@ function arpEtat() {                              // au lancement : F seul, gene
   if (!etat.arp) etat.arp = { cle: 'F', ton: '', sansBasse: false, parLigne: lire('gf.arp', {}).parLigne || '6', sel: [], der: [], etape: null };
   return etat.arp;
 }
-const arpGarder = () => { const s = etat.arp; ecrire('gf.arp', { cle: s.cle, ton: s.ton, sansBasse: s.sansBasse, parLigne: s.parLigne }); };
+const arpGarder = () => {                         // l'accord d'Arpeges devient aussi celui d'Accords (30/11/2026)
+  const s = etat.arp; ecrire('gf.arp', { cle: s.cle, ton: s.ton, sansBasse: s.sansBasse, parLigne: s.parLigne });
+  if (typeof arpegesVersAccord === 'function') arpegesVersAccord(true);
+};
 async function chargerArpeges() {
   try { const a = await idbLire('arpeges'); if (a && Array.isArray(a.formes)) arpeges = Object.assign({ retires: [] }, a); } catch (e) { /* premiere fois */ }
   arpegesCharges = true;
@@ -5240,7 +5264,17 @@ if (canal) canal.onmessage = async (ev) => {
     } else if (m.type === 'jeton?') { const j = GFDrive.jetonActuel(); if (j) diffuser('jeton', j); }
     else if (m.type === 'synchro') GFDrive.noterSynchro(m.quand);
     else if (m.type === 'arp-synchro') { arpSync = { etat: 'ok', heure: m.heure }; rafraichirVue('arpeges'); }
-    else if (m.type === 'arp-accord') { accordVersArpeges({ r: { notes: m.cle }, racine: m.ton || null }, false); rafraichirVue('arpeges'); }
+    else if (m.type === 'arp-accord') {
+      arpSansAccords = true;                        // venu d'Accords : l'onglet Accords de cette fenetre ne change pas
+      try { accordVersArpeges({ r: { notes: m.cle }, racine: m.ton || null }, false); } finally { arpSansAccords = false; }
+      rafraichirVue('arpeges');
+    } else if (m.type === 'acc-accord') {           // venu d'Arpeges d'une autre fenetre : Accords et Arpeges suivent ici
+      Object.assign(arpEtat(), { cle: m.cle, ton: m.ton || '', sel: [], der: [], etape: null });
+      arpSansAccords = true;
+      try { arpGarder(); } finally { arpSansAccords = false; }
+      arpegesVersAccord(false);
+      rafraichirVue('arpeges');
+    }
     else if (m.type === 'reglages') {               // Reglages changes dans une autre fenetre
       const r = lire('gf.reglages', {}); for (const k of Object.keys(REGLAGES_DEFAUT)) reglages[k] = k in r ? r[k] : REGLAGES_DEFAUT[k];
       reglages.noms = Object.assign({}, reglages.noms); modeBoutons(reglages.boutons); majAstuce(); appliquerAlterations(); if (M) appliquerNoms();
