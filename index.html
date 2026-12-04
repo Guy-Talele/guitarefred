@@ -498,7 +498,7 @@ footer .liens { margin-top: .5rem; }
 <main id="main"><div class="chargement" id="chargement">Préparation des 612 955 positions…</div></main>
 <footer>
   <div id="drive"></div>
-  <p class="discret" id="version">Version de la page : 30/11/2026 08:32</p>
+  <p class="discret" id="version">Version de la page : 04/12/2026 08:47</p>
   <div id="compteurs">Accords : <span id="nb-acc">…</span> · Favoris : <span id="nb-fav">0</span> · Super-favoris : <span id="nb-sup">0</span> · Formes d’arpège : <span id="nb-arp">0</span> · Suites : <span id="nb-suites">0</span></div>
   <p><label class="case-ecran"><input type="checkbox" id="ecran-allume"> <span data-ico="ecran">Garder l’écran allumé (pendant que tu joues)</span></label> <span class="discret" id="ecran-etat"></span></p>
   <p class="discret">Tes données (favoris, formes d’arpège, suites) tiennent dans un seul fichier, au même format que le programme PC. « Tout exporter » sert de sauvegarde et d’échange avec le PC ; « Importer » fusionne sans rien perdre (il lit aussi un ancien favoris.json, un arpeges.json ou une suite).</p>
@@ -2078,6 +2078,7 @@ function vueHarmo() {
       <button type="button" class="btn" data-h="carte" data-ico="voir" data-k="${d.k}">Voir la restitution</button>
       <button type="button" class="btn" data-h="harm1" data-ico="harmoniser" data-k="${d.k}">Harmoniser…</button></div></section>`;
   }
+  html += blocPositionsSuite();                     // positions jouables aussi pour une gamme (04/12/2026)
   html += `<section class="bloc"><div class="boutons-harmo"><button type="button" class="btn plein" data-h="planche" data-ico="image">Télécharger la restitution globale (PNG)</button>
     <button type="button" class="btn" data-h="planche12" data-ico="image">… dans les 12 tonalités</button>
     <button type="button" class="btn" data-h="planchesModes" data-ico="image">… dans tous les modes</button>${plusInfo('Tous les degrés côte à côte, à partir du degré I, en format paysage. « … dans les 12 tonalités » donne les 12 planches de A à Ab ; « … dans tous les modes » fait de même avec chaque mode en degré I, à partir du mode choisi, dans une archive ZIP. Les accords restent dans leurs modes.')}</div></section>`;
@@ -3057,13 +3058,16 @@ function svgPos(f, x, gen, largeur) {             // diagramme d'accord, ou cart
     { inactif: true, lignes: f.lignes, grille: couleurForme(f.cases, ACCORDAGES[etat.acc]) });
 }
 const libellePos = (x, f) => (f.cases ? (f.enr ? 'arpège enregistré' : 'arpège proposé') : f.sup ? 'super-favori' : x.fav ? 'favori' : 'position proposée');
+// choix de position garde : par numero d'accord dans la suite libre ; dans l'harmonisation d'une gamme (04/12/2026),
+// par accord (fondamentale, ou « - » en generique, et intervalles), pour qu'il suive l'accord si le degre change
+const cleChoixGamme = (x, gen) => `${gen ? '-' : x.racine}|${x.sel.join(',')}`;
 function preparerPupitre() {                       // chaque accord sur le choix garde, sinon son premier (super-)favori, sinon la position la plus proche de la precedente
-  const p = accordsPupitre(), choix = harmoEtat().type === 'libre' ? (libreEtat().formes || {}) : {};
+  const p = accordsPupitre(), h = harmoEtat(), libre = h.type === 'libre', choix = libre ? (libreEtat().formes || {}) : (h.formes || {});
   let avant = null;
   for (const [i, x] of p.accords.entries()) {
     Object.assign(x, estBasse() ? arpegesSuite(x, p.gen) : formesPupitre(x, p.gen), { j: 0 });
     if (!x.formes.length) continue;
-    const voulu = choix[i] ? x.formes.findIndex((f) => f.forme.join(' ') === choix[i]) : -1;
+    const ck = libre ? i : cleChoixGamme(x, p.gen), voulu = choix[ck] ? x.formes.findIndex((f) => f.forme.join(' ') === choix[ck]) : -1;
     if (voulu >= 0) x.j = voulu;
     else if (!x.fav && avant != null && !p.gen) {
       let m = 0;
@@ -3142,7 +3146,7 @@ document.addEventListener('click', (ev) => {
   else if (p === 'fermer') fermerPupitre();
   else if (p === 'prec' || p === 'suiv') { pupitre.k += p === 'suiv' ? 1 : -1; afficherPupitre(); }
   else if (p === 'zone') { const r = t.getBoundingClientRect(); pupitre.k += ev.clientX < r.left + r.width * 0.4 ? -1 : 1; afficherPupitre(); }
-  else if ((p === 'pos-' || p === 'pos+') && x && x.formes.length) { x.j = (x.j + (p === 'pos+' ? 1 : x.formes.length - 1)) % x.formes.length; garderPosition(pupitre.k, x); afficherPupitre(); }
+  else if ((p === 'pos-' || p === 'pos+') && x && x.formes.length) { x.j = (x.j + (p === 'pos+' ? 1 : x.formes.length - 1)) % x.formes.length; garderPosition(pupitre.k, x, pupitre.gen); afficherPupitre(); }
   else if (p === 'defiler') { if (suite) arreterSon(); else jouerSuite(!document.getElementById('pup-son').checked, pupitre.k); afficherPupitre(); }
 });
 document.addEventListener('keydown', (ev) => {
@@ -3269,17 +3273,22 @@ function blocPositionsSuite() {
     <div class="boutons-harmo"><button type="button" class="btn" data-l="planchepos" data-ico="image">Télécharger les positions (PNG)</button>
       <button type="button" class="btn" data-pup="ouvrir" data-ico="pupitre">Pupitre (plein écran)</button></div></section>`;
 }
-function garderPosition(i, x) {                     // le choix de position d'un accord de la suite libre
-  if (harmoEtat().type !== 'libre' || !x.formes.length) return;
-  const L = libreEtat(); L.formes = Object.assign({}, L.formes, { [i]: x.formes[x.j].forme.join(' ') }); harmoSauver();
+function garderPosition(i, x, gen) {                // le choix de position d'un accord (suite libre ou gamme)
+  if (!x.formes.length) return;
+  const h = harmoEtat(), forme = x.formes[x.j].forme.join(' ');
+  if (h.type === 'libre') { const L = libreEtat(); L.formes = Object.assign({}, L.formes, { [i]: forme }); }
+  else h.formes = Object.assign({}, h.formes, { [cleChoixGamme(x, gen)]: forme });
+  harmoSauver();
 }
 function changerPosition(i, d) {
-  const x = preparerPupitre().accords[i];
+  const p = preparerPupitre(), x = p.accords[i];
   if (!x || x.formes.length < 2) return;
-  x.j = (x.j + d + x.formes.length) % x.formes.length; garderPosition(i, x); vueLibre();
+  x.j = (x.j + d + x.formes.length) % x.formes.length; garderPosition(i, x, p.gen); vueHarmo();
 }
 async function planchePositions() {
-  const p = preparerPupitre(), c = libreCalcul(), A = ACCORDAGES[etat.acc];
+  const p = preparerPupitre(), A = ACCORDAGES[etat.acc];
+  if (harmoEtat().type !== 'libre') return planchePositionsGamme(p, A);
+  const c = libreCalcul();
   const items = p.accords.filter((x) => x.formes.length).map((x) => {
     const i = p.accords.indexOf(x), f = x.formes[x.j];
     return { svg: svgPos(f, x, p.gen, 160), l1: `${i + 1}. ${x.nom}`, l2: x.degre || '', l3: libellePos(x, f) };
@@ -3288,6 +3297,17 @@ async function planchePositions() {
   const titre = `${estBasse() ? 'Arpèges' : 'Positions'} : ${c.L.titre || 'suite libre'}${c.h.ton ? ' en ' + NOMS_HARMO[c.T] : ''}`;
   const blob = await dessinerPlanche(titre, `${A.nom} · ${items.length} accords · ${estBasse() ? 'arpège enregistré, sinon boîte proposée (la plus proche de l’accord d’avant)' : 'premier super-favori, sinon premier favori (corde la plus grave d’abord), sinon position proposée'}`, items, harmoEtat().parLigne || '4', A);
   await donnerFichiers([new File([blob], nomPng(c.L.titre || 'suite libre', estBasse() ? 'arpeges' : 'positions', c.h.ton ? NOMS_HARMO[c.T] : '', etat.acc), { type: 'image/png' })]);
+}
+async function planchePositionsGamme(p, A) {       // harmonisation d'une gamme (04/12/2026)
+  const c = harmoCalcul();
+  const items = p.accords.filter((x) => x.formes.length).map((x) => {
+    const i = p.accords.indexOf(x), f = x.formes[x.j];
+    return { svg: svgPos(f, x, p.gen, 160), l1: x.nom, l2: x.degre || ROMAINS[i], l3: libellePos(x, f) };
+  });
+  if (!items.length) return;
+  const titre = `${estBasse() ? 'Arpèges' : 'Positions'} : ${c.fam[1]}${c.h.ton ? ' en ' + NOMS_HARMO[c.T] : ''}`;
+  const blob = await dessinerPlanche(titre, `${A.nom} · degré I = ${nomMode(c, c.degres[0])} · ${items.length} accords · ${estBasse() ? 'arpège enregistré, sinon boîte proposée' : 'premier super-favori, sinon premier favori, sinon position proposée'}`, items, harmoEtat().parLigne || '4', A);
+  await donnerFichiers([new File([blob], nomPng(lettreTon(c.h.ton), c.fam[1], nomMode(c, c.degres[0]), estBasse() ? 'arpeges' : 'positions', etat.acc), { type: 'image/png' })]);
 }
 
 // ---------------------------------------------------------------- gammes compatibles avec toute la suite libre
