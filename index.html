@@ -498,7 +498,7 @@ footer .liens { margin-top: .5rem; }
 <main id="main"><div class="chargement" id="chargement">Préparation des 612 955 positions…</div></main>
 <footer>
   <div id="drive"></div>
-  <p class="discret" id="version">Version de la page : 04/12/2026 08:47</p>
+  <p class="discret" id="version">Version de la page : 24/12/2026 17:43</p>
   <div id="compteurs">Accords : <span id="nb-acc">…</span> · Favoris : <span id="nb-fav">0</span> · Super-favoris : <span id="nb-sup">0</span> · Formes d’arpège : <span id="nb-arp">0</span> · Suites : <span id="nb-suites">0</span></div>
   <p><label class="case-ecran"><input type="checkbox" id="ecran-allume"> <span data-ico="ecran">Garder l’écran allumé (pendant que tu joues)</span></label> <span class="discret" id="ecran-etat"></span></p>
   <p class="discret">Tes données (favoris, formes d’arpège, suites) tiennent dans un seul fichier, au même format que le programme PC. « Tout exporter » sert de sauvegarde et d’échange avec le PC ; « Importer » fusionne sans rien perdre (il lit aussi un ancien favoris.json, un arpeges.json ou une suite).</p>
@@ -1922,7 +1922,7 @@ function contenuGuide() {
   h += sectionGuide('g-gammes', 'Gammes et modes', `<p>Une <b>gamme</b> est une suite d’intervalles depuis sa tonique. La majeure : F 9 3M 4 5 6 7M. Partir d’une autre note de la même gamme donne un <b>mode</b> : depuis la deuxième note, le dorien (F 9 3m 4 5 6 7) ; depuis la cinquième, le mixolydien (F 9 3M 4 5 6 7). L’onglet Gammes les range par famille ; touche un mode pour voir sa carte du manche, générique ou dans la tonalité choisie avec « Tonique ».</p>`);
   h += sectionGuide('g-harmo', 'Harmonisation', `<p>Harmoniser une gamme, c’est construire un accord sur chacune de ses notes, les <b>degrés</b> I à VII. Sur chaque degré, l’accord se construit avec les intervalles du mode de ce degré. En C majeur, en empilant les notes une sur deux : I = C maj7, II = D m7, III = E m7, IV = F maj7, V = G 7, VI = A m7, VII = B m7(b5).</p>
     <ul><li>Touche les pastilles de chaque degré pour choisir son accord ; seules celles du mode sont permises.</li>
-    <li>« Harmoniser… » le fait pour toi, de 3 à 6 notes, dans trois directions : « plus douce », « en tierces » (l’empilement classique ci-dessus) ou « suspendue » : sans tierce, la 4 (sus4) ou la 9 (sus2) à sa place, ou rien (no3), toujours avec la quinte juste, quand le mode du degré le permet (7sus4, 9sus4… aux niveaux suivants).</li>
+    <li>« Harmoniser… » le fait pour toi, de 3 à 6 notes, dans deux directions : « plus douce » ou « en tierces » (l’empilement classique ci-dessus), et en accords suspendus (sus4, sus2, sans tierce) quand le mode a la quinte juste.</li>
     <li>« Couleur de la gamme » : les notes qui la distinguent de la gamme majeure (ou mineure naturelle).</li>
     <li>« Harmoniser librement » : une suite d’accords quelconque, avec ses substitutions, ses gammes compatibles et ses positions jouables.</li>
     <li>À la basse, les positions jouables et le pupitre montrent l’arpège de chaque accord : tes formes d’arpège enregistrées, sinon une « boîte » autour de la fondamentale.</li></ul>`);
@@ -2093,7 +2093,7 @@ function blocCouleurGamme(c) {
   return `<div class="couleur-gamme"><p>${coul.length ? `Couleur de la gamme : <b>${esc(coul.map((p) => nomCouleur(c, p)).join(' '))}</b> (ce qui la distingue de la gamme ${g.ref}${esc(ton)})${porteurs.length ? ` · portée par ${porteurs.length > 1 ? 'les degrés' : 'le degré'} ${esc(porteurs.join(', '))}` : ''}.`
       : `Cette gamme n’a pas de note étrangère à la gamme ${g.ref}${esc(ton)}.`}</p>
     <div class="boutons-harmo"><button type="button" class="btn plein" data-h="harmoniser" data-ico="harmoniser">Harmoniser…</button>
-      <button type="button" class="btn" data-h="effacer" data-ico="effacer">Tout effacer</button>${plusInfo('Harmoniser… : pour tous les degrés, l’harmonisation douce (l’accord le plus doux de chaque mode, de préférence trois sons avec quinte juste, en privilégiant la couleur de la gamme) ou plus riche, à 4, 5 ou 6 notes : chaque niveau ajoute des notes au précédent. La direction « suspendue » propose les accords sans tierce (sus4, sus2, no3) là où le mode le permet. Tu écoutes chaque niveau, puis tu l’appliques. Le bouton « Harmoniser… » d’un degré fait de même pour lui seul. Tout effacer : chaque degré revient à F seul.')}</div></div>`;
+      <button type="button" class="btn" data-h="effacer" data-ico="effacer">Tout effacer</button>${plusInfo('Harmoniser… : pour tous les degrés, l’harmonisation douce (l’accord le plus doux de chaque mode, de préférence trois sons avec quinte juste, en privilégiant la couleur de la gamme) ou plus riche, à 4, 5 ou 6 notes : chaque niveau ajoute des notes au précédent. Tu écoutes chaque niveau, puis tu l’appliques. Le bouton « Harmoniser… » d’un degré fait de même pour lui seul. Tout effacer : chaque degré revient à F seul.')}</div></div>`;
 }
 function restitution(c, d) {
   const r = c.degres[d.resto], gen = !c.h.ton;
@@ -2726,35 +2726,28 @@ function accordDoux(d, couleurs) {               // les intervalles de l'accord 
 // G6 ou G7 a 4 notes decide du 5 notes (G6/9 ou G9...). Un seul bouton « Harmoniser… » pour toute la suite (ou tous
 // les degres), un par accord : la fenetre montre chaque niveau et ses directions, on ecoute, puis on applique.
 const NIVEAUX_HARMO = [['douce', '3 notes', 3], ['4', '4 notes', 4], ['5', '5 notes', 5], ['6', '6 notes', 6]];
-const DIRECTIONS = { doux: 'Plus douce', tierces: 'En tierces', sus: 'Suspendue', sus4: 'Suspendue (4)', sus2: 'Suspendue (9)', no3: 'Sans tierce (no3)' };
-// Accords suspendus (20/12/2026, demande de Fred) : sans tierce, avec la quinte juste. La 4 (sus4) ou la 9 (sus2) prend la
-// place de la tierce, ou rien (no3 : 6(no3), 7(no3)…). Chaque famille s'enrichit d'elle-meme, toujours sans tierce
-// (7sus4, 9sus4, 13sus4…), et seulement avec des notes du mode : ils ne sont proposes que quand le mode le permet.
-// Pour un seul degre (ou accord), les trois familles sont proposees ; pour tous, une direction « Suspendue » prend pour
-// chaque degre la sus4, sinon la sus2, sinon la no3, et laisse tel quel un degre qui n'en a aucune.
-const DIRS_SUS = ['sus4', 'sus2', 'no3'];
-const estSus = (d) => d === 'sus' || DIRS_SUS.includes(d);
+const DIRECTIONS = { doux: 'Plus douce', tierces: 'En tierces', sus4: 'Suspendue sus4', sus2: 'Suspendue sus2', no3: 'Sans tierce (no3)', sus: 'Suspendue' };
+// Accords suspendus (24/12/2026, demande de Fred) : a 3 notes, sus4 (F 4 5), sus2 (F 9 5) et sans tierce (F 5 et la
+// septieme du mode, sinon sa sixte), quand le mode a la quinte juste et la quarte ou la seconde ; aux niveaux suivants,
+// « Suspendue » ajoute des notes sans tierce (7sus4, 9sus4, 13sus4…). Une suite qui part suspendue le reste par defaut.
+const DIRS_SUS3 = ['sus4', 'sus2', 'no3'];
+const dirsNiveau = (n) => (n === 3 ? ['doux', 'tierces', ...DIRS_SUS3] : ['doux', 'tierces', 'sus']);
 const sansTierce = (sel) => !sel.includes(3) && !sel.includes(4);
-function trouverDir(options, dir) {
-  if (dir === 'sus') { for (const d of DIRS_SUS) { const o = options.find((v) => v.dirs.includes(d)); if (o) return o; } return null; }
-  return options.find((v) => v.dirs.includes(dir)) || null;
-}
-const titreDirs = (dirs) => dirs.map((d, i) => (i ? DIRECTIONS[d].toLowerCase() : DIRECTIONS[d])).join(' = ');
-function triadesSus(ctx) {                       // les trois sons suspendus possibles dans le mode : { sus4, sus2, no3 }
-  const s = new Set(ctx.ivs.map(mod12)), out = {};
-  if (!s.has(0) || !s.has(7)) return out;        // pas de quinte juste : pas d'accord suspendu
+function susTrois(ivs, r) {                       // les accords suspendus a 3 notes possibles dans ce mode
+  const s = new Set(ivs.map(mod12)), out = { r };
+  if (!s.has(7)) return out;                      // pas de quinte juste : pas d'accord suspendu
   if (s.has(5)) out.sus4 = [0, 5, 7];
   if (s.has(2)) out.sus2 = [0, 2, 7];
-  const rangs = rangsTierces(ctx.ivs, [0, 7]);
-  let cle = null;
-  for (const x of s) {                           // no3 : la quinte et une autre note (ni tierce, ni 9, ni 4)
-    if ([0, 2, 3, 4, 5, 7].includes(x)) continue;
-    const sel = [0, 7, x].sort((a, b) => a - b);
-    const k = [M.parNotes.get(G.cleDe(sel)) ? 0 : 1, scoreDur(sel), ctx.couleurs.includes(mod12(ctx.off + x)) ? 0 : 1, rangs[x] ?? 9, x];
-    if (!cle || lexi(k, cle) < 0) { out.no3 = sel; cle = k; }
-  }
+  const t = [10, 11, 9].find((x) => s.has(x));
+  if (t != null) out.no3 = [0, 7, t].sort((a, b) => a - b);
   return out;
 }
+function susAccord(sel, r) {                      // sans mode : les versions suspendues de l'accord (s'il a la quinte juste)
+  if (!sel.includes(7)) return { r };
+  const t = [10, 11, 9].find((x) => sel.includes(x));
+  return Object.assign({ r, sus4: [0, 5, 7], sus2: [0, 2, 7] }, t != null ? { no3: [0, 7, t].sort((a, b) => a - b) } : {});
+}
+const defautNiveau = (chemin, n) => chemin[n] || (n > 3 && DIRS_SUS3.includes(chemin[3]) ? 'sus' : 'doux');
 const POIDS_AJOUT = { 10: 1, 11: 1, 1: 2, 2: 2, 3: 2, 5: 3, 6: 3, 8: 4, 9: 4 };
 const RANGS_TIERCES = { 0: 0, 4: 1, 3: 1.1, 7: 2, 6: 2.6, 8: 2.7, 10: 3, 11: 3.1, 2: 4, 1: 4.1, 5: 5, 9: 6 };
 function rangsTierces(ivs, P) {                  // le rang de chaque note dans l'empilement en tierces depuis la fondamentale
@@ -2772,9 +2765,10 @@ function* combinaisons(liste, k, depuis = 0) {
   if (k === 0) { yield []; return; }
   for (let i = depuis; i <= liste.length - k; i++) for (const suite of combinaisons(liste, k - 1, i + 1)) yield [liste[i], ...suite];
 }
-function enrichir(P, ivs, n, couleurs, off, dir = 'doux', sans = null) {   // l'accord P (intervalles) avec des notes en plus, jusqu'a n notes ; sans : notes exclues
-  const reste = [...new Set(ivs.map(mod12))].filter((x) => !P.includes(x) && !(sans && sans.includes(x))).sort((a, b) => a - b), k = n - P.length;
+function enrichir(P, ivs, n, couleurs, off, dir = 'doux') {   // l'accord P (intervalles) avec des notes en plus, jusqu'a n notes
+  const reste = [...new Set(ivs.map(mod12))].filter((x) => !P.includes(x) && !(dir === 'sus' && (x === 3 || x === 4))).sort((a, b) => a - b), k = n - P.length;
   if (k <= 0) return k === 0 ? P : null;
+  if (dir === 'sus') dir = 'tierces';             // suspendue : en tierces, sans tierce (7, 9, 11, 13)
   const rangs = dir === 'tierces' ? rangsTierces(ivs, P) : null;
   let mieux = null, cle = null;
   for (const aj of combinaisons(reste, k)) {
@@ -2790,39 +2784,26 @@ function enrichir(P, ivs, n, couleurs, off, dir = 'doux', sans = null) {   // l'
 // -> pour chaque niveau : { niv, lib, n, options: [{ r, sel, dirs }], choix, r, sel (l'accord choisi), pourquoi }
 function niveauxHarmo(ctx, cordes, chemin = {}) {
   const nb = new Set(ctx.ivs.map(mod12)).size, memo = ctx.memo || (ctx.memo = new Map());
-  const etendre = (P, n, dir, sans) => {
-    const k = `${P.sel.join(',')}|${n}|${dir}|${sans ? 'sans3' : ''}`;
-    if (!memo.has(k)) memo.set(k, P.sel.length >= n ? P.sel : enrichir(P.sel, ctx.ivs, n, ctx.couleurs, ctx.off, dir, sans ? [3, 4] : null));
+  const etendre = (P, n, dir) => {
+    const k = `${P.sel.join(',')}|${n}|${dir}`;
+    if (!memo.has(k)) memo.set(k, P.sel.length >= n ? P.sel : enrichir(P.sel, ctx.ivs, n, ctx.couleurs, ctx.off, dir));
     return memo.get(k);
   };
-  const sus3 = ctx.sus3 || (ctx.sus3 = triadesSus(ctx)), rSus = (ctx.tierces3 || ctx.doux3).r;
-  const Q = {};                                   // les chaines suspendues, chacune enrichie d'elle-meme, sans tierce
-  for (const d of DIRS_SUS) Q[d] = sus3[d] ? { r: rSus, sel: sus3[d] } : null;
   let P = null;
   return NIVEAUX_HARMO.map(([niv, lib, n]) => {
     const vide = (pourquoi) => ({ niv, lib, n, options: [], choix: null, r: null, sel: null, pourquoi });
     if (n > 3 && n > cordes) return vide(`l’instrument n’a que ${cordes} cordes`);
     if (n > 3 && n > nb) return vide(`le mode n’a que ${nb} notes`);
     if (n > 3 && !P) return vide('pas d’accord possible');
-    let brutes;
-    if (n === 3) brutes = [Object.assign({ dir: 'doux' }, ctx.doux3), ctx.tierces3 && Object.assign({ dir: 'tierces' }, ctx.tierces3),
-      ...DIRS_SUS.map((d) => Q[d] && { dir: d, r: Q[d].r, sel: Q[d].sel })];
-    else {
-      const garde = sansTierce(P.sel);            // un accord suspendu le reste : on ne lui ajoute pas de tierce
-      brutes = ['doux', 'tierces'].map((dir) => { const sel = etendre(P, n, dir, garde); return sel && { dir, r: P.r, sel }; });
-      for (const d of DIRS_SUS) {
-        if (!Q[d]) continue;
-        const sel = etendre(Q[d], n, 'tierces', true);       // 7sus4, 9sus4, 13sus4…
-        Q[d] = sel ? { r: Q[d].r, sel } : null;
-        if (Q[d]) brutes.push({ dir: d, r: Q[d].r, sel });
-      }
-    }
+    const brutes = n === 3 ? [Object.assign({ dir: 'doux' }, ctx.doux3), ctx.tierces3 && Object.assign({ dir: 'tierces' }, ctx.tierces3),
+      ...DIRS_SUS3.map((dir) => ctx.sus3 && ctx.sus3[dir] && { dir, r: ctx.sus3.r, sel: ctx.sus3[dir] })]
+      : ['doux', 'tierces', ...(sansTierce(P.sel) ? ['sus'] : [])].map((dir) => { const sel = etendre(P, n, dir); return sel && { dir, r: P.r, sel }; });
     const options = [];
     for (const o of brutes.filter((x) => x && x.sel)) {
       const meme = options.find((q) => mod12(q.r) === mod12(o.r) && q.sel.join(',') === o.sel.join(','));
       if (meme) meme.dirs.push(o.dir); else options.push({ r: o.r, sel: o.sel, dirs: [o.dir] });
     }
-    const choix = trouverDir(options, chemin[n] || 'doux') || options[0] || null;
+    const choix = options.find((o) => o.dirs.includes(defautNiveau(chemin, n))) || options[0] || null;
     if (choix) P = choix;
     return { niv, lib, n, options, choix, r: choix ? choix.r : null, sel: choix ? choix.sel : null, pourquoi: choix ? '' : 'pas d’accord possible' };
   });
@@ -2836,7 +2817,7 @@ function ciblesGamme() {
   const c = harmoCalcul(), col = couleurGamme(c.ivs1).notes;
   return { c, cibles: c.degres.map((d) => ({ k: d.k, pas: d.pas, rAct: d.off, quoi: 'mode', sel: d.sel, tpa: d.tpa, racineSon: () => d.racine,
     nom: (sel) => { const n = nomDegre(c, Object.assign({}, d, { sel })); return n ? n.nom : 'accord à choisir'; },
-    ctx: { ivs: d.ivs, couleurs: col, off: d.off, doux3: { r: d.off, sel: accordDoux(d, col) }, tierces3: { r: d.off, sel: enrichir([0], d.ivs, 3, col, d.off, 'tierces') } } })) };
+    ctx: { ivs: d.ivs, couleurs: col, off: d.off, doux3: { r: d.off, sel: accordDoux(d, col) }, tierces3: { r: d.off, sel: enrichir([0], d.ivs, 3, col, d.off, 'tierces') }, sus3: susTrois(d.ivs, d.off) } })) };
 }
 // Suite libre : un accord qui a un mode (apres « Cycle des quartes », une gamme compatible appliquee ou un mode choisi)
 // prend ses accords dans ce mode ; la couleur de sa gamme se lit depuis la note de reference des degres si elle est dans
@@ -2867,10 +2848,10 @@ function ciblesLibre() {
       const t = ref >= 0 && S.includes(mod12(ref)) ? mod12(ref) : mod12(b.r);
       const couleurs = couleurGamme(S.map((p) => mod12(p - t)).sort((x, y) => x - y)).notes, ivs = a.ivsMode.map(mod12), off = mod12(a.r - t);
       return Object.assign(base, { quoi: 'mode', ctx: { ivs, couleurs, off, doux3: { r: a.r, sel: accordDoux({ ivs, off }, couleurs) },
-        tierces3: { r: a.r, sel: enrichir([0], ivs, 3, couleurs, off, 'tierces') } } });
+        tierces3: { r: a.r, sel: enrichir([0], ivs, 3, couleurs, off, 'tierces') }, sus3: susTrois(ivs, a.r) } });
     }
     if (a.sel.length < 2) return Object.assign(base, { quoi: null, ctx: null });
-    const ctx = { ivs: [...Array(12).keys()], couleurs: [], off: 0, tierces3: { r: a.r, sel: coeurTierces(a.sel) } };
+    const ctx = { ivs: [...Array(12).keys()], couleurs: [], off: 0, tierces3: { r: a.r, sel: coeurTierces(a.sel) }, sus3: susAccord(a.sel, a.r) };
     if (a.sel.length >= 4) return Object.assign(base, { quoi: 'reduit', ctx: Object.assign(ctx, { doux3: { r: a.r, sel: noyauDoux(a.sel) } }) });
     const x = adoucir(a.r, a.sel, null)[0];
     return Object.assign(base, { quoi: x ? 'adouci' : 'doux', ctx: Object.assign(ctx, { doux3: x ? { r: x.r, sel: [...x.sel].sort((p, q) => p - q) } : { r: a.r, sel: a.sel } }) });
@@ -2884,42 +2865,36 @@ function lignesHarmo(portee, k, chemin = {}) {
   const niv = choix.map((x) => niveauxHarmo(x.ctx, cordes, chemin));
   const lignes = NIVEAUX_HARMO.map(([cle, lib, n], j) => {
     const versions = (dir) => choix.map((x, q) => {
-      const lv = niv[q][j];
-      let o = lv.sel ? trouverDir(lv.options, dir) : null;
-      if (!o && estSus(dir)) {                      // pas d'accord suspendu ici : il garde son accord actuel
-        return { k: x.k, pas: x.pas, r: x.rAct, sel: x.sel, nb: x.sel.length, tpa: x.tpa, racine: x.racineSon(x.rAct),
-          nom: (x.sel.length > 1 ? x.nom(x.sel, x.rAct) + ' ' : '') + '(inchangé)', x, faute: true };
-      }
-      if (!o) o = lv.sel ? lv.choix : auNiveau(niv[q], j);
+      const lv = niv[q][j], o = lv.sel ? lv.options.find((v) => v.dirs.includes(dir))
+        || (dir !== 'doux' && dir !== 'tierces' && lv.options.find((v) => v.dirs.includes('doux'))) || lv.choix : auNiveau(niv[q], j);   // pas de suspendu : « plus douce »
       return { k: x.k, pas: x.pas, r: o.r, sel: o.sel, nb: o.sel.length, tpa: x.tpa, racine: x.racineSon(o.r), nom: x.nom(o.sel, o.r), x };
     });
     const pourquoi = (niv.map((l) => l[j].pourquoi).find(Boolean)) || '';
     const dispo = choix.length > 0 && (n === 3 || niv.some((l) => l[j].sel && l[j].sel.length >= n));
     if (!dispo) return { cle, lib, n, dispo, pourquoi, options: [] };
     const sig = (acc) => acc.map((a) => mod12(a.r) + ':' + a.sel.join(',')).join(' ');
-    const options = [];
-    let susAbsent = false;
-    for (const dir of k == null ? ['doux', 'tierces', 'sus'] : ['doux', 'tierces', ...DIRS_SUS]) {
-      const acc = versions(dir);
-      if (acc.every((a) => a.faute)) { if (dir === 'sus' || (k != null && dir === 'sus4' && !DIRS_SUS.some((d) => versions(d).some((a) => !a.faute)))) susAbsent = true; continue; }
-      const s = sig(acc), meme = options.find((o) => o.sig === s);
+    const aDir = (q, dir) => niv[q][j].options.some((v) => v.dirs.includes(dir));
+    const options = [];                              // une carte par resultat ; deux directions qui donnent la meme chose n'en font qu'une
+    for (const dir of dirsNiveau(n).filter((x) => x === 'doux' || x === 'tierces' || choix.some((y, q) => aDir(q, x)))) {
+      const acc = versions(dir), s = sig(acc), meme = options.find((o) => o.sig === s);
       if (meme) meme.dirs.push(dir); else options.push({ dirs: [dir], accords: acc, sig: s });
     }
     for (const o of options) {
-      o.courts = n === 3 ? [] : o.accords.filter((a) => !a.faute && a.nb < n);
-      o.sansSus = o.accords.filter((a) => a.faute);
+      o.courts = n === 3 ? [] : o.accords.filter((a) => a.nb < n);
+      // suspendue : les accords dont le mode ne le permet pas gardent leur accord (pas de quinte juste, de quarte ou de seconde)
+      o.sans = o.dirs.every((x) => !['doux', 'tierces'].includes(x)) ? o.accords.filter((a, q) => !o.dirs.some((x) => aDir(q, x))) : [];
     }
-    return { cle, lib, n, dispo, pourquoi, options, dir: chemin[n] || 'doux', susAbsent };
+    return { cle, lib, n, dispo, pourquoi, options, dir: defautNiveau(chemin, n) };
   });
   return { c, choix, lignes };
 }
 function cheminInitial(portee, k) {              // la direction de chaque niveau qui retrouve le plus d'accords actuels
   const { c, cibles } = portee === 'gamme' ? ciblesGamme() : ciblesLibre(), cordes = c.A.cordes.length;
   const choix = cibles.filter((x) => (k == null || x.k === k) && x.ctx && x.sel.length > 1);
-  const dirs = k == null ? ['doux', 'tierces', 'sus'] : ['doux', 'tierces', ...DIRS_SUS], D = dirs.length;
   let mieux = {}, nMieux = 0;
-  for (let m = 0; m < D ** 4; m++) {
-    const ch = { 3: dirs[m % D], 4: dirs[Math.floor(m / D) % D], 5: dirs[Math.floor(m / D ** 2) % D], 6: dirs[Math.floor(m / D ** 3) % D] };
+  const chemins = [];                              // « plus douce » d'abord, puis en tierces, puis suspendue (24/12/2026)
+  for (const d6 of dirsNiveau(6)) for (const d5 of dirsNiveau(5)) for (const d4 of dirsNiveau(4)) for (const d3 of dirsNiveau(3)) chemins.push({ 3: d3, 4: d4, 5: d5, 6: d6 });
+  for (const ch of chemins) {
     let n = 0;
     for (const x of choix) if (niveauxHarmo(x.ctx, cordes, ch).some((v) => v.sel && mod12(v.r) === mod12(x.rAct) && v.sel.join(',') === x.sel.join(','))) n++;
     if (n > nMieux) { nMieux = n; mieux = ch; }
@@ -2936,7 +2911,7 @@ function ouvrirHarmoniser(portee, k) {
   harmCourant = { portee, k, chemin: cheminInitial(portee, k) };
   const titre = k != null ? (portee === 'gamme' ? `Degré ${ROMAINS[k]} · harmoniser` : `Accord ${k + 1} · harmoniser`)
     : (portee === 'gamme' ? 'Harmoniser tous les degrés' : 'Harmoniser la suite');
-  ouvrirDialogue(titre, `Chaque niveau ajoute des notes à celui d’avant, prises dans le mode${portee === 'libre' ? ' (sans mode : n’importe quelle note)' : ''}. Trois directions : « plus douce » (le moins dur, en privilégiant ta base et la couleur de la gamme), « en tierces » (1-3-5, puis 7, 9, 11, 13 : G7 plutôt que G6) et « suspendue », sans tierce (sus4, sus2 ou no3, avec la quinte juste), quand le mode le permet. Touche une direction pour en partir au niveau suivant. ▶ Écouter, puis ${k != null ? '« Choisir »' : '« Appliquer » (remplace les accords choisis)'}.`,
+  ouvrirDialogue(titre, `Chaque niveau ajoute des notes à celui d’avant, prises dans le mode${portee === 'libre' ? ' (sans mode : n’importe quelle note)' : ''}. Directions : « plus douce » (le moins dur, en privilégiant ta base et la couleur de la gamme), « en tierces » (1-3-5, puis 7, 9, 11, 13 : G7 plutôt que G6) et, quand le mode a la quinte juste, les suspendus : sus4, sus2, sans tierce (no3), puis « suspendue » (7sus4…). Touche une direction pour en partir au niveau suivant. ▶ Écouter, puis ${k != null ? '« Choisir »' : '« Appliquer » (remplace les accords choisis)'}.`,
     '', [['Fermer', () => dlg().close(), true]]);
   rendreHarmo();
 }
@@ -2945,8 +2920,6 @@ function rendreHarmo() {
   harmCourant.lignes = lignes;
   const r0 = seul ? x0.rAct : 0, nomNote = (p) => (c.h.ton ? NOMS_HARMO[mod12(c.T + p)] : INTERVALLES[mod12(p - r0)]);
   const lieu = (a) => (portee === 'gamme' ? 'degré ' + ROMAINS[a.k] : 'accord ' + (a.k + 1));
-  const lesLieux = (l) => (portee === 'gamme' ? (l.length > 1 ? 'les degrés ' : 'le degré ') + l.map((a) => ROMAINS[a.k]).join(', ')
-    : (l.length > 1 ? 'les accords ' : 'l’accord ') + l.map((a) => a.k + 1).join(', '));
   let h = '<div class="subst">';
   if (seul && x0.sel.length > 1) h += `<div class="subst-ligne orig"><div><b>${esc(x0.nom(x0.sel, x0.rAct))}</b> ${badgeDurete(durete(x0.sel, null))} <small>· l’accord actuel</small></div></div>`;
   lignes.forEach((l, j) => {
@@ -2956,7 +2929,7 @@ function rendreHarmo() {
     }
     const deux = l.options.length > 1;
     h += `<div class="subst-ligne"><div><b>${esc(l.lib)}</b></div><div class="dirs">` + l.options.map((o, q) => {
-      const on = deux && o.dirs.includes(l.dir), titreDir = titreDirs(o.dirs);
+      const on = deux && o.dirs.includes(l.dir), titreDir = o.dirs.map((x) => DIRECTIONS[x]).join(' = ');
       let corps;
       if (seul) {
         const a = o.accords[0], X = x0.sel.map((v) => mod12(x0.rAct + v)), Y = a.sel.map((v) => mod12(a.r + v));
@@ -2966,18 +2939,16 @@ function rendreHarmo() {
       } else {
         corps = `<p>${o.accords.map((a) => `<b>${esc(a.nom)}</b>`).join(' · ')}</p>
           ${o.courts.length ? `<p class="discret">${o.courts.length > 1 ? o.courts.length + ' accords restent' : 'Un accord reste'} à moins de ${l.n} notes (${esc(o.courts.map(lieu).join(', '))}) : pas plus riche dans leur mode.</p>` : ''}
-          ${o.sansSus.length ? `<p class="discret">Pas d’accord suspendu${l.n > 3 ? ' à ' + l.n + ' notes' : ''} possible pour ${esc(lesLieux(o.sansSus))} (${l.n > 3 ? 'pas assez de notes hors tierce' : 'pas de quinte juste'} dans ${o.sansSus.length > 1 ? 'leur mode' : 'son mode'}) : ${o.sansSus.length > 1 ? 'ils gardent leur accord' : 'il garde son accord'}.</p>` : ''}`;
+          ${o.sans.length ? `<p class="discret">Pas de version ${o.dirs[0] === 'no3' ? 'sans tierce' : 'suspendue'} pour ${esc(o.sans.map(lieu).join(', '))} (il faut la quinte juste${o.dirs[0] === 'sus4' ? ' et la quarte' : o.dirs[0] === 'sus2' ? ' et la seconde' : ''}) : ${o.sans.length > 1 ? 'ils gardent' : 'il garde'} l’accord « plus douce ».</p>` : ''}`;
       }
       return `<div class="dir${on ? ' on' : ''}"${deux ? ` data-hdir="${o.dirs[0]}" data-n="${l.n}"` : ''}><small class="titre-dir">${esc(titreDir)}${on ? ' · choisie pour la suite' : deux ? ' · touche pour en partir' : ''}</small>${corps}
         <div class="boutons-harmo"><button type="button" class="btn" data-hn="ecouter" data-ico="auto" data-j="${j}" data-o="${q}">▶ Écouter</button>
         <button type="button" class="btn plein" data-hn="appliquer" data-j="${j}" data-o="${q}">${seul ? 'Choisir' : 'Appliquer'}</button></div></div>`;
-    }).join('') + '</div>' + (l.susAbsent && l.n === 3 ? `<p class="discret">Suspendue : pas possible ${seul ? (portee === 'gamme' ? 'sur ce degré' : 'pour cet accord') : 'ici'} (pas de quinte juste dans ${seul ? 'son' : 'leur'} mode).</p>` : '') + '</div>';
+    }).join('') + '</div></div>';
   });
   document.getElementById('dlg-corps').innerHTML = h + '</div>';
 }
 function appliquerHarmo(portee, k, ligne, option) {   // -> message
-  const gardes = option.accords.filter((a) => a.faute);
-  option = Object.assign({}, option, { accords: option.accords.filter((a) => !a.faute) });
   if (portee === 'gamme') {
     const h = harmoEtat();
     for (const a of option.accords) h.degres[a.pas] = Object.assign({}, h.degres[a.pas], { sel: a.sel });
@@ -2995,9 +2966,8 @@ function appliquerHarmo(portee, k, ligne, option) {   // -> message
   }
   if (k != null) return '';
   const pl = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
-  const laisses = portee === 'libre' ? libreCalcul().accords.length - option.accords.length - gardes.length : 0;
-  const finLaisses = (laisses ? [pl(laisses, 'laissé (ni mode ni accord)', 'laissés (ni mode ni accord)')] : [])
-    .concat(gardes.length ? [pl(gardes.length, 'inchangé (pas de suspendu possible)', 'inchangés (pas de suspendu possible)')] : []);
+  const laisses = portee === 'libre' ? libreCalcul().accords.length - option.accords.length : 0;
+  const finLaisses = laisses ? [pl(laisses, 'laissé (ni mode ni accord)', 'laissés (ni mode ni accord)')] : [];
   if (ligne.n === 3 && option.dirs.includes('doux')) {
     const n = (q) => option.accords.filter((a) => a.x.quoi === q).length;
     return 'Harmonisation douce : ' + [n('mode') && pl(n('mode'), portee === 'gamme' ? 'degré dans son mode' : 'accord dans son mode', portee === 'gamme' ? 'degrés dans leur mode' : 'accords dans leur mode'),
